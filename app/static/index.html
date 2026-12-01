@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASUR-IA — Estación Inteligente de Reciclaje</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --orange: #fb923c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 18px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.5rem; letter-spacing: 0.5px; }
+    .badge { padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; background: #1e293b; border: 1px solid var(--border); }
+    .badge.ok { border-color: var(--green); color: #86efac; }
+    .badge.warn { border-color: var(--amber); color: #fde68a; }
+    .badge.err { border-color: var(--red); color: #fca5a5; }
+
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .video-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #020617; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+    .video-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .controls { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    button { cursor: pointer; border: none; border-radius: 10px; padding: 11px 16px; font-weight: 600; font-size: 0.92rem; transition: 0.15s; }
+    .btn-primary { background: var(--green); color: #052e16; flex: 1; }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-sec { background: #334155; color: var(--text); }
+    .btn-sec:hover { background: #475569; }
+    .sliders { display: flex; gap: 16px; margin-top: 12px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); }
+    .sliders label { display: flex; align-items: center; gap: 8px; }
+
+    .result-box { border-radius: 12px; padding: 18px; border: 2px solid var(--border); background: #0f172a; margin-bottom: 14px; }
+    .result-bin { font-size: 2rem; font-weight: 800; letter-spacing: 0.5px; }
+    .result-meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .result-tip { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #1e293b; font-size: 0.9rem; color: #e2e8f0; }
+
+    .bins-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .bin-tile { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+    .bin-tile .name { font-size: 0.8rem; color: var(--muted); }
+    .bin-tile .count { font-size: 1.4rem; font-weight: 800; margin-top: 2px; }
+    .bin-tile.active { border-color: var(--green); box-shadow: 0 0 12px rgba(34, 197, 94, 0.35); }
+
+    .impact { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #064e3b, #0f172a); border: 1px solid #059669; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .impact .val { font-size: 1.6rem; font-weight: 800; color: #6ee7b7; }
+    .history { max-height: 170px; overflow-y: auto; font-size: 0.84rem; }
+    .history-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #334155; color: #cbd5e1; }
+    .alert-msg { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; display: none; }
+    .alert-msg.show { display: block; background: #451a03; border: 1px solid var(--amber); color: #fde68a; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>♻️ BASUR-IA</h1>
+      <span id="badgeCabina" class="badge warn">Cabina: Sin calibrar</span>
+      <span id="badgeArduino" class="badge">Modo Simulación</span>
+    </div>
+    <div class="badge ok">Modelo v2 · YOLO11s-cls (92.3% en 6 botes)</div>
+  </header>
+
+  <div class="grid">
+    <!-- Izquierda: Camara + Controles -->
+    <div class="card">
+      <div class="video-wrap">
+        <img src="/video_feed" alt="Cámara en vivo BASUR-IA" />
+      </div>
+      <div id="alertBox" class="alert-msg"></div>
+      <div class="controls">
+        <button class="btn-primary" onclick="clasificar()">⚡ Clasificar ahora (Espacio)</button>
+        <button class="btn-sec" onclick="calibrar()">🎯 Calibrar fondo vacío</button>
+        <button class="btn-sec" onclick="resetCalibracion()">↺ Quitar calibración</button>
+      </div>
+      <div class="sliders">
+        <label>Brillo (Gamma): <input id="gammaSlider" type="range" min="0.5" max="2.5" step="0.05" value="1.25" onchange="enviarAjustes()" /> <span id="gammaVal">1.25</span></label>
+        <label><input id="claheCheck" type="checkbox" onchange="enviarAjustes()" /> Filtro Anti-Brillo (CLAHE)</label>
+      </div>
+    </div>
+
+    <!-- Derecha: Resultado + 6 Botes + Impacto + Historial -->
+    <div class="card">
+      <div id="resultBox" class="result-box">
+        <div class="result-bin" id="resBin">LISTO PARA CLASIFICAR</div>
+        <div class="result-meta" id="resMeta">Calibra el fondo vacío y coloca 1 residuo en el recuadro.</div>
+        <div class="result-tip" id="resTip">💡 Tip: Si colocas 2 objetos a la vez con fondo calibrado, el sistema te avisará automáticamente.</div>
+      </div>
+
+      <div class="impact">
+        <div>
+          <div style="font-size:0.85rem;color:#a7f3d0;">Impacto ambiental estimado</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;" id="totalObjs">0 residuos clasificados</div>
+        </div>
+        <div class="val" id="co2Val">0 g CO₂</div>
+      </div>
+
+      <div class="bins-grid" id="binsGrid"></div>
+
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px;font-weight:600;">Historial reciente</div>
+      <div class="history" id="historyBox"></div>
+    </div>
+  </div>
+
+  <script>
+    const BOTE_COLORS = {
+      PET: "#38bdf8",
+      Latas: "#cbd5e1",
+      Papel: "#60a5fa",
+      Organica: "#22c55e",
+      Inorganica: "#fb923c",
+      Otros: "#ef4444"
+    };
+
+    function showAlert(msg) {
+      const box = document.getElementById("alertBox");
+      if (!msg) { box.className = "alert-msg"; return; }
+      box.textContent = msg;
+      box.className = "alert-msg show";
+    }
+
+    async function calibrar() {
+      const r = await fetch("/api/calibrar", { method: "POST" });
+      const d = await r.json();
+      showAlert(d.mensaje);
+      setTimeout(() => showAlert(""), 3000);
+    }
+
+    async function resetCalibracion() {
+      const r = await fetch("/api/reset_calibracion", { method: "POST" });
+      const d = await r.json();
+      showAlert(d.mensaje);
+      setTimeout(() => showAlert(""), 2500);
+    }
+
+    async function enviarAjustes() {
+      const gamma = parseFloat(document.getElementById("gammaSlider").value);
+      const use_clahe = document.getElementById("claheCheck").checked;
+      document.getElementById("gammaVal").textContent = gamma.toFixed(2);
+      await fetch("/api/ajustes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gamma, use_clahe })
+      });
+    }
+
+    async function clasificar() {
+      showAlert("");
+      const r = await fetch("/api/clasificar", { method: "POST" });
+      const d = await r.json();
+      if (!d.ok) {
+        showAlert("⚠️ " + d.mensaje);
+        return;
+      }
+      actualizarEstado();
+    }
+
+    async function actualizarEstado() {
+      try {
+        const r = await fetch("/api/estado");
+        const d = await r.json();
+
+        const bc = document.getElementById("badgeCabina");
+        if (d.cabina_estado === "VACIO") { bc.textContent = "Cabina: Vacía"; bc.className = "badge"; }
+        else if (d.cabina_estado === "UN_OBJETO") { bc.textContent = "Cabina: 1 objeto listo (auto-recorte)"; bc.className = "badge ok"; }
+        else if (d.cabina_estado === "MULTIPLES") { bc.textContent = `⚠️ ${d.num_objetos} objetos detectados`; bc.className = "badge err"; }
+        else { bc.textContent = "Cabina: Sin calibrar"; bc.className = "badge warn"; }
+
+        const ba = document.getElementById("badgeArduino");
+        if (d.arduino_port) { ba.textContent = `Arduino: ${d.arduino_port}`; ba.className = "badge ok"; }
+        else { ba.textContent = "Arduino: Simulación"; ba.className = "badge"; }
+
+        const co2 = d.co2_gramos >= 1000 ? (d.co2_gramos / 1000).toFixed(2) + " kg CO₂" : d.co2_gramos + " g CO₂";
+        document.getElementById("co2Val").textContent = co2;
+        document.getElementById("totalObjs").textContent = `${d.total_objetos} residuos clasificados`;
+
+        const lastBin = d.ultima ? d.ultima.bote : null;
+        if (d.ultima) {
+          const u = d.ultima;
+          const color = BOTE_COLORS[u.bote] || "#fff";
+          document.getElementById("resultBox").style.borderColor = color;
+          document.getElementById("resBin").style.color = color;
+          document.getElementById("resBin").textContent = `BOTE ${u.bote_id}: ${u.bote.toUpperCase()}`;
+          const revTag = u.guardada_revision ? " · Guardada para revisión" : "";
+          document.getElementById("resMeta").textContent = `${u.subclase} · ${u.confianza}% · ${u.ms} ms${revTag}`;
+          document.getElementById("resTip").textContent = "💡 " + u.consejo;
+        }
+
+        const grid = document.getElementById("binsGrid");
+        grid.innerHTML = Object.entries(d.conteo_botes).map(([k, v]) => `
+          <div class="bin-tile ${k === lastBin ? 'active' : ''}">
+            <div class="name" style="color:${BOTE_COLORS[k]}">${k}</div>
+            <div class="count">${v}</div>
+          </div>
+        `).join("");
+
+        const hist = document.getElementById("historyBox");
+        hist.innerHTML = d.historial.map(h => `
+          <div class="history-row">
+            <span><strong>${h.bote}</strong> (${h.subclase})</span>
+            <span>${h.confianza}% · ${h.hora}</span>
+          </div>
+        `).join("");
+      } catch (e) {}
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") { e.preventDefault(); clasificar(); }
+    });
+
+    setInterval(actualizarEstado, 500);
+    actualizarEstado();
+  </script>
+</body>
+</html>
