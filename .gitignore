@@ -1,0 +1,28 @@
+# Datasets pesados e imagenes/videos crudos (no subir a GitHub)
+datasets/01_raw_public/
+datasets/02_raw_internet/
+datasets/03_raw_propio/
+datasets/04_procesado/train/
+datasets/04_procesado/val/
+datasets/04_procesado/test/
+datasets/*.zip
+*.zip
+*.tar.gz
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Pesos de modelos entrenados (respaldar en Google Drive / Releases)
+modelos/*.pt
+modelos/*.onnx
+modelos/*.tflite
+
+# Python / entorno / sistema
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+{
+  "01_pet_transparente": "PET",
+  "02_pet_color": "PET",
+  "03_lata_aluminio": "Latas",
+  "04_papel_limpio": "Papel",
+  "05_carton_limpio": "Papel",
+  "06_fruta_y_comida": "Organica",
+  "07_hoja_tamal_madera": "Organica",
+  "08_envolturas_y_bolsas": "Inorganica",
+  "09_unicel": "Inorganica",
+  "10_envases_mixtos": "Inorganica",
+  "11_plastico_desechable": "Inorganica",
+  "12_papel_sucio_sanitario": "Inorganica",
+  "13_papeleria_varios": "Inorganica",
+  "14_electronica": "Otros",
+  "15_aerosol_metal": "Otros"
+}
